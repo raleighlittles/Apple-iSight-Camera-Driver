@@ -1,5 +1,17 @@
 #include <dc1394/dc1394.h>
 #include <iostream>
+#include <ctime>
+
+std::string getTimeFromUnixTimestamp(uint64_t timestamp)
+{
+    time_t time = static_cast<time_t>(timestamp / 1000000); // Convert microseconds to seconds
+    // Convert to local time
+    tm* localTime = localtime(&time);
+    // Format the time as a string
+    char buffer[80];
+    strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M:%S", localTime);
+    return std::string(buffer);
+}
 
 int main()
 {
@@ -51,12 +63,35 @@ int main()
     std::cout << "Multi-shot capable            ?      " << (camera->multi_shot_capable ? "Yes" : "No") << std::endl;
     std::cout << "On-Off switching supported    ?      " << (camera->can_switch_on_off ? "Yes" : "No") << std::endl;
 
+    std::cout << std::endl;
     std::cout << "~~~~~~ 1394 Link information ~~~~~" << std::endl;
     std::cout << "1394b support (Firewire 800)  ?      " << (camera->bmode_capable ? "Yes" : "No") << std::endl;
 
+    dc1394video_modes_t* supportedVideoModes = new dc1394video_modes_t;
+    if (dc1394_video_get_supported_modes(camera, supportedVideoModes) != DC1394_SUCCESS)
+    {
+        std::cerr << "Failed to get supported video modes" << std::endl;
+        delete supportedVideoModes;
+        dc1394_camera_free(camera);
+        dc1394_camera_free_list(list);
+        dc1394_free(d);
+        return 1;
+    }
+    std::cout << "Supported video modes: " << std::endl;
+    for (uint32_t i = 0; i < supportedVideoModes->num; i++)
+    {
+        std::cout << " - " << supportedVideoModes->modes[i] << std::endl;
+    }
+    delete supportedVideoModes;
+    std::cout << std::endl;
 
-    // Setup video capture
-    if (dc1394_video_set_mode(camera, DC1394_VIDEO_MODE_640x480_MONO8) != DC1394_SUCCESS ||
+    // Setup video capture. See `types.h` in the libdc1394 source code for more details about the video modes.
+    // Note: Don't trust what the camera says about supported video modes. The camera may not support all of them. It says the camera supports:
+    // 320x240, YUV 422
+    // 640x480, YUV 411
+    // 640x480, YUV 422
+    // yet in testing, the last mode didn't work; it would cause the camera to freeze
+    if (dc1394_video_set_mode(camera, DC1394_VIDEO_MODE_640x480_YUV411) != DC1394_SUCCESS ||
         dc1394_video_set_framerate(camera, DC1394_FRAMERATE_30) != DC1394_SUCCESS ||
         dc1394_capture_setup(camera, 4, DC1394_CAPTURE_FLAGS_DEFAULT) != DC1394_SUCCESS)
     {
@@ -81,7 +116,17 @@ int main()
         return 1;
     }
 
-    std::cout << "Captured a frame of size: " << frame->size[0] << " x " << frame->size[1] << std::endl;
+    std::cout << std::endl;
+    std::cout << " " << frame->timestamp << " | " << getTimeFromUnixTimestamp(frame->timestamp) << ": " << "Successfully captured a frame!" << std::endl; 
+    std::cout << "............. " << std::endl;
+    std::cout << "Frame ID: " << frame->id << std::endl;
+    std::cout << "Frame size: " << frame->size[0] << " x " << frame->size[1] << std::endl;
+    std::cout << "Frame bytes: " << frame->image_bytes << std::endl;
+    std::cout << "Frame padding bytes: " << frame->padding_bytes << std::endl;
+    std::cout << "Frame total bytes: " << frame->total_bytes << std::endl;
+    std::cout << "video mode: " << frame->video_mode << std::endl;
+    std::cout << "color coding: " << frame->color_coding << std::endl;
+    std::cout << "YUV byte order: " << frame->yuv_byte_order << std::endl;
 
     // Release frame
     dc1394_capture_enqueue(camera, frame);
