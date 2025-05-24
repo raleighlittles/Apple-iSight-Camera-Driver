@@ -1,7 +1,11 @@
 #include <dc1394/dc1394.h>
 #include <iostream>
 #include <ctime>
+#include <memory>
 
+/*
+ @brief Helper function for converting a Unix timestamp (in microseconds) to a human-readable string.
+*/
 std::string getTimeFromUnixTimestamp(uint64_t timestamp)
 {
     time_t time = static_cast<time_t>(timestamp / 1000000); // Convert microseconds to seconds
@@ -15,38 +19,38 @@ std::string getTimeFromUnixTimestamp(uint64_t timestamp)
 
 int main()
 {
-    dc1394_t *d;
-    dc1394camera_list_t *list;
-    dc1394camera_t *camera;
-    dc1394video_frame_t *frame;
+    dc1394_t* d = dc1394_new();
 
-    d = dc1394_new();
     if (!d)
     {
         std::cerr << "Failed to initialize libdc1394" << std::endl;
         return 1;
     }
 
-    if (dc1394_camera_enumerate(d, &list) != DC1394_SUCCESS)
+    dc1394camera_list_t* cameraList;
+    dc1394camera_t* camera;
+    dc1394video_frame_t* imgFrame;
+
+    if (dc1394_camera_enumerate(d, &cameraList) != DC1394_SUCCESS)
     {
         std::cerr << "Failed to enumerate cameras" << std::endl;
         dc1394_free(d);
         return 1;
     }
 
-    if (list->num == 0)
+    if (cameraList->num == 0U)
     {
         std::cerr << "No cameras found" << std::endl;
-        dc1394_camera_free_list(list);
+        dc1394_camera_free_list(cameraList);
         dc1394_free(d);
         return 1;
     }
 
-    camera = dc1394_camera_new(d, list->ids[0].guid);
+    camera = dc1394_camera_new(d, cameraList->ids[0].guid);
     if (!camera)
     {
         std::cerr << "Failed to initialize camera" << std::endl;
-        dc1394_camera_free_list(list);
+        dc1394_camera_free_list(cameraList);
         dc1394_free(d);
         return 1;
     }
@@ -73,7 +77,7 @@ int main()
         std::cerr << "Failed to get supported video modes" << std::endl;
         delete supportedVideoModes;
         dc1394_camera_free(camera);
-        dc1394_camera_free_list(list);
+        dc1394_camera_free_list(cameraList);
         dc1394_free(d);
         return 1;
     }
@@ -97,7 +101,7 @@ int main()
     {
         std::cerr << "Failed to configure video capture" << std::endl;
         dc1394_camera_free(camera);
-        dc1394_camera_free_list(list);
+        dc1394_camera_free_list(cameraList);
         dc1394_free(d);
         return 1;
     }
@@ -105,31 +109,31 @@ int main()
     dc1394_video_set_transmission(camera, DC1394_ON);
 
     // Capture one frame
-    if (dc1394_capture_dequeue(camera, DC1394_CAPTURE_POLICY_WAIT, &frame) != DC1394_SUCCESS)
+    if (dc1394_capture_dequeue(camera, DC1394_CAPTURE_POLICY_WAIT, &imgFrame) != DC1394_SUCCESS)
     {
         std::cerr << "Failed to capture a frame" << std::endl;
         dc1394_video_set_transmission(camera, DC1394_OFF);
         dc1394_capture_stop(camera);
         dc1394_camera_free(camera);
-        dc1394_camera_free_list(list);
+        dc1394_camera_free_list(cameraList);
         dc1394_free(d);
         return 1;
     }
 
     std::cout << std::endl;
-    std::cout << " " << frame->timestamp << " | " << getTimeFromUnixTimestamp(frame->timestamp) << ": " << "Successfully captured a frame!" << std::endl; 
+    std::cout << " " << imgFrame->timestamp << " | " << getTimeFromUnixTimestamp(imgFrame->timestamp) << ": " << "Successfully captured a frame!" << std::endl;
     std::cout << "............. " << std::endl;
-    std::cout << "Frame ID: " << frame->id << std::endl;
-    std::cout << "Frame size: " << frame->size[0] << " x " << frame->size[1] << std::endl;
-    std::cout << "Frame bytes: " << frame->image_bytes << std::endl;
-    std::cout << "Frame padding bytes: " << frame->padding_bytes << std::endl;
-    std::cout << "Frame total bytes: " << frame->total_bytes << std::endl;
-    std::cout << "video mode: " << frame->video_mode << std::endl;
-    std::cout << "color coding: " << frame->color_coding << std::endl;
-    std::cout << "YUV byte order: " << frame->yuv_byte_order << std::endl;
+    std::cout << "Frame ID: " << imgFrame->id << std::endl;
+    std::cout << "Frame size: " << imgFrame->size[0] << " x " << imgFrame->size[1] << std::endl;
+    std::cout << "Frame bytes: " << imgFrame->image_bytes << std::endl;
+    std::cout << "Frame padding bytes: " << imgFrame->padding_bytes << std::endl;
+    std::cout << "Frame total bytes: " << imgFrame->total_bytes << std::endl;
+    std::cout << "video mode: " << imgFrame->video_mode << std::endl;
+    std::cout << "color coding: " << imgFrame->color_coding << std::endl;
+    std::cout << "YUV byte order: " << imgFrame->yuv_byte_order << std::endl;
 
     // Release frame
-    dc1394_capture_enqueue(camera, frame);
+    dc1394_capture_enqueue(camera, imgFrame);
 
     // Stop video transmission
     dc1394_video_set_transmission(camera, DC1394_OFF);
@@ -137,7 +141,7 @@ int main()
 
     // Cleanup
     dc1394_camera_free(camera);
-    dc1394_camera_free_list(list);
+    dc1394_camera_free_list(cameraList);
     dc1394_free(d);
 
     std::cout << "Done." << std::endl;
