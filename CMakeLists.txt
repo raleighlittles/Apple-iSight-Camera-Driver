@@ -12,6 +12,10 @@ set(COMPILE_WARNING_AS_ERROR ON)
 
 add_executable(AppleISightCameraDriver main.cpp)
 
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(DC1394 REQUIRED libdc1394-2)
+
 find_library(DC1394_LIB dc1394 REQUIRED)
 
+target_include_directories(AppleISightCameraDriver PRIVATE ${DC1394_INCLUDE_DIRS})
 target_link_libraries(AppleISightCameraDriver PRIVATE ${DC1394_LIB})

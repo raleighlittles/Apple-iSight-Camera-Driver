@@ -10,7 +10,7 @@ std::string getTimeFromUnixTimestamp(uint64_t timestamp)
 {
     time_t time = static_cast<time_t>(timestamp / 1000000); // Convert microseconds to seconds
     // Convert to local time
-    tm* localTime = localtime(&time);
+    tm *localTime = localtime(&time);
     // Format the time as a string
     char buffer[80];
     strftime(buffer, sizeof(buffer), "%Y-%m-%d %H:%M:%S", localTime);
@@ -19,7 +19,7 @@ std::string getTimeFromUnixTimestamp(uint64_t timestamp)
 
 int main()
 {
-    dc1394_t* d = dc1394_new();
+    dc1394_t *d = dc1394_new();
 
     if (!d)
     {
@@ -27,11 +27,10 @@ int main()
         return 1;
     }
 
-    dc1394camera_list_t* cameraList;
-    dc1394camera_t* camera;
-    dc1394video_frame_t* imgFrame;
+    dc1394camera_list_t *cameraList;
+    dc1394camera_t *camera;
 
-    if (dc1394_camera_enumerate(d, &cameraList) != DC1394_SUCCESS)
+    if (dc1394_camera_enumerate(d, &cameraList) != dc1394error_t::DC1394_SUCCESS)
     {
         std::cerr << "Failed to enumerate cameras" << std::endl;
         dc1394_free(d);
@@ -71,22 +70,23 @@ int main()
     std::cout << "~~~~~~ 1394 Link information ~~~~~" << std::endl;
     std::cout << "1394b support (Firewire 800)  ?      " << (camera->bmode_capable ? "Yes" : "No") << std::endl;
 
-    dc1394video_modes_t* supportedVideoModes = new dc1394video_modes_t;
-    if (dc1394_video_get_supported_modes(camera, supportedVideoModes) != DC1394_SUCCESS)
+    const std::unique_ptr<dc1394video_modes_t> supportedVideoModes = std::make_unique<dc1394video_modes_t>();
+
+    if (dc1394_video_get_supported_modes(camera, supportedVideoModes.get()) != dc1394error_t::DC1394_SUCCESS)
     {
         std::cerr << "Failed to get supported video modes" << std::endl;
-        delete supportedVideoModes;
         dc1394_camera_free(camera);
         dc1394_camera_free_list(cameraList);
         dc1394_free(d);
         return 1;
     }
+
     std::cout << "Supported video modes: " << std::endl;
     for (uint32_t i = 0; i < supportedVideoModes->num; i++)
     {
         std::cout << " - " << supportedVideoModes->modes[i] << std::endl;
     }
-    delete supportedVideoModes;
+
     std::cout << std::endl;
 
     // Setup video capture. See `types.h` in the libdc1394 source code for more details about the video modes.
@@ -95,9 +95,9 @@ int main()
     // 640x480, YUV 411
     // 640x480, YUV 422
     // yet in testing, the last mode didn't work; it would cause the camera to freeze
-    if (dc1394_video_set_mode(camera, DC1394_VIDEO_MODE_640x480_YUV411) != DC1394_SUCCESS ||
-        dc1394_video_set_framerate(camera, DC1394_FRAMERATE_30) != DC1394_SUCCESS ||
-        dc1394_capture_setup(camera, 4, DC1394_CAPTURE_FLAGS_DEFAULT) != DC1394_SUCCESS)
+    if (dc1394_video_set_mode(camera, dc1394video_mode_t::DC1394_VIDEO_MODE_640x480_YUV411) != dc1394error_t::DC1394_SUCCESS ||
+        dc1394_video_set_framerate(camera, dc1394framerate_t::DC1394_FRAMERATE_30) != dc1394error_t::DC1394_SUCCESS ||
+        dc1394_capture_setup(camera, 4, DC1394_CAPTURE_FLAGS_DEFAULT) != dc1394error_t::DC1394_SUCCESS)
     {
         std::cerr << "Failed to configure video capture" << std::endl;
         dc1394_camera_free(camera);
@@ -106,14 +106,24 @@ int main()
         return 1;
     }
 
-    dc1394_video_set_transmission(camera, DC1394_ON);
+    dc1394_video_set_transmission(camera, dc1394switch_t::DC1394_ON);
 
     // Capture one frame
-    if (dc1394_capture_dequeue(camera, DC1394_CAPTURE_POLICY_WAIT, &imgFrame) != DC1394_SUCCESS)
+    dc1394video_frame_t *imgFrame;
+    if (dc1394_capture_dequeue(camera, dc1394capture_policy_t::DC1394_CAPTURE_POLICY_WAIT, &imgFrame) != dc1394error_t::DC1394_SUCCESS)
     {
         std::cerr << "Failed to capture a frame" << std::endl;
-        dc1394_video_set_transmission(camera, DC1394_OFF);
+        dc1394_video_set_transmission(camera, dc1394switch_t::DC1394_OFF);
         dc1394_capture_stop(camera);
+        dc1394_camera_free(camera);
+        dc1394_camera_free_list(cameraList);
+        dc1394_free(d);
+        return 1;
+    }
+
+    if (dc1394_capture_is_frame_corrupt(camera, imgFrame) == dc1394bool_t::DC1394_TRUE)
+    {
+        std::cerr << "Frame is corrupt" << std::endl;
         dc1394_camera_free(camera);
         dc1394_camera_free_list(cameraList);
         dc1394_free(d);
@@ -136,7 +146,7 @@ int main()
     dc1394_capture_enqueue(camera, imgFrame);
 
     // Stop video transmission
-    dc1394_video_set_transmission(camera, DC1394_OFF);
+    dc1394_video_set_transmission(camera, dc1394switch_t::DC1394_OFF);
     dc1394_capture_stop(camera);
 
     // Cleanup
