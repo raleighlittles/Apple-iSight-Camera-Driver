@@ -23,5 +23,5 @@ jobs:
       - name: Install dependencies
         run: lsb_release --all && sudo apt-get install -y libdc1394-dev
 
-      - name: Test Linux build
-        run: cmake -S . -B build && cmake --build build
+      - name: Build
+        run: BUILD_DIR=$(date +'%Y-%m-%d')_build; cmake -S . -B $BUILD_DIR && cmake --build $BUILD_DIR
