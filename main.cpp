@@ -54,21 +54,27 @@ int main()
         return 1;
     }
 
-    std::cout << "------ Camera information ------" << std::endl;
-    std::cout << "Vendor   | Vendor ID          :     " << camera->vendor << " " << " (0x" << std::hex << camera->vendor_id << std::dec << ")" << " " << camera->vendor_id << "d" << std::endl;
-    std::cout << "Model    | Model ID           :     " << camera->model << " " << "(0x" << std::hex << camera->model_id << std::dec << ")" << " " << camera->model_id << "d" << std::endl;
-    std::cout << "GUID                          :     0x" << std::hex << camera->guid << std::dec << " " << camera->guid << "d" << std::endl;
-    std::cout << "Unit specific ID              :     0x" << std::hex << camera->unit_spec_ID << std::dec << " " << camera->unit_spec_ID << "d" << std::endl;
-    std::cout << "IIDC version                  :     " << camera->iidc_version << std::endl;
-    std::cout << "Unit directory                :     0x" << std::hex << camera->unit_directory << std::dec << " " << camera->unit_directory << "d" << std::endl;
+    const char* cameraInfoFilename = "camera_info.txt";
 
-    std::cout << "Unit dependent directory      :     0x" << std::hex << camera->unit_dependent_directory << std::dec << " " << camera->unit_dependent_directory << "d" << std::endl;
-    std::cout << "Multi-shot capable            ?      " << (camera->multi_shot_capable ? "Yes" : "No") << std::endl;
-    std::cout << "On-Off switching supported    ?      " << (camera->can_switch_on_off ? "Yes" : "No") << std::endl;
+    FILE* fileObj = std::fopen(cameraInfoFilename, "w");
+    if (!fileObj)
+    {
+        std::cerr << "Failed to open file: " << cameraInfoFilename << std::endl;
+        dc1394_camera_free(camera);
+        dc1394_camera_free_list(cameraList);
+        dc1394_free(d);
+        return 1;
+    }
 
-    std::cout << std::endl;
-    std::cout << "~~~~~~ 1394 Link information ~~~~~" << std::endl;
-    std::cout << "1394b support (Firewire 800)  ?      " << (camera->bmode_capable ? "Yes" : "No") << std::endl;
+    if (dc1394_camera_print_info(camera, fileObj) != dc1394error_t::DC1394_SUCCESS)
+    {
+        std::cerr << "Failed to print camera info" << std::endl;
+        std::fclose(fileObj);
+        dc1394_camera_free(camera);
+        dc1394_camera_free_list(cameraList);
+        dc1394_free(d);
+        return 1;
+    }
 
     const std::unique_ptr<dc1394video_modes_t> supportedVideoModes = std::make_unique<dc1394video_modes_t>();
 
