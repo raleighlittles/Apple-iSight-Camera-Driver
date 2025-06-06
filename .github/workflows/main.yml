@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install dependencies
-        run: lsb_release --all && sudo apt-get install -y libdc1394-dev
+        run: lsb_release --all && sudo apt-get install -y libdc1394-dev cmake clang-tidy
 
       - name: Build
         run: BUILD_DIR=$(date +'%Y-%m-%d')_build; cmake -S . -B $BUILD_DIR && cmake --build $BUILD_DIR

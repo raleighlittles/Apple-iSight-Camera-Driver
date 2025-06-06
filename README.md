@@ -45,3 +45,5 @@ Done.
 # TODO
 
 - [ ] Implement decoding of images
+- [ ] Integration with UVC driver
+- [ ] Valgrind
