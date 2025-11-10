@@ -55,6 +55,7 @@ int main()
     }
 
     const char* cameraInfoFilename = "camera_info.txt";
+    std::cout << "Writing camera info to " << cameraInfoFilename << std::endl;
 
     FILE* fileObj = std::fopen(cameraInfoFilename, "w");
     if (!fileObj)
@@ -145,8 +146,28 @@ int main()
     std::cout << "Frame padding bytes: " << imgFrame->padding_bytes << std::endl;
     std::cout << "Frame total bytes: " << imgFrame->total_bytes << std::endl;
     std::cout << "video mode: " << imgFrame->video_mode << std::endl;
+    std::cout << "bits per pixel: " << imgFrame->data_depth << std::endl;
     std::cout << "color coding: " << imgFrame->color_coding << std::endl;
     std::cout << "YUV byte order: " << imgFrame->yuv_byte_order << std::endl;
+    std::cout << "Little Endian? " << (imgFrame->little_endian == DC1394_TRUE ? "Yes" : "No") << std::endl;
+
+    // Print the raw image data to a file
+    const char* imageFilename = "captured_frame.raw";
+    std::cout << "Writing captured frame to " << imageFilename << std::endl;
+    FILE* imageFileObj = std::fopen(imageFilename, "wb");
+    if (!imageFileObj)
+    {
+        std::cerr << "Failed to open file: " << imageFilename << std::endl;
+    }
+    else
+    {
+        size_t written = std::fwrite(imgFrame->image, 1, imgFrame->image_bytes, imageFileObj);
+        if (written != imgFrame->image_bytes)
+        {
+            std::cerr << "Failed to write complete image data to file" << std::endl;
+        }
+        std::fclose(imageFileObj);
+    }
 
     // Release frame
     dc1394_capture_enqueue(camera, imgFrame);
@@ -161,6 +182,7 @@ int main()
     dc1394_free(d);
 
     std::cout << "Done." << std::endl;
+
 
     return 0;
 }
