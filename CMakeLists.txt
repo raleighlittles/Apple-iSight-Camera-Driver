@@ -18,5 +18,7 @@ pkg_check_modules(DC1394 REQUIRED libdc1394-2)
 
 find_library(DC1394_LIB dc1394 REQUIRED)
 
-target_include_directories(AppleISightCameraDriver PRIVATE ${DC1394_INCLUDE_DIRS})
-target_link_libraries(AppleISightCameraDriver PRIVATE ${DC1394_LIB})
+find_package(OpenCV REQUIRED)
+
+target_include_directories(AppleISightCameraDriver PRIVATE ${DC1394_INCLUDE_DIRS} ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(AppleISightCameraDriver PRIVATE ${DC1394_LIB} ${OpenCV_LIBS})
