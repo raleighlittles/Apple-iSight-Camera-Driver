@@ -266,14 +266,10 @@ int main()
     }
 
     // --- Save as PNG ---
-    if (!cv::imwrite("output.png", img)) {
-        std::cerr << "Failed to write output.png\n";
+    if (!cv::imwrite("output_bgr_8uc3.png", img)) {
+        std::cerr << "Failed to write output_bgr_8uc3.png\n";
         return 1;
     }
-
-    std::cout << "Saved output.png\n";
-
-
 
     return 0;
 }

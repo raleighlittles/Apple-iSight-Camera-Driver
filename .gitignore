@@ -1,3 +1,7 @@
+# Output images
+**/*.raw
+**/*.png
+
 # CMake stufff
 CMakeCache.txt
 CMakeFiles/
