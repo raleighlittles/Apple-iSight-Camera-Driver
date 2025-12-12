@@ -2,6 +2,9 @@
 **/*.raw
 **/*.png
 
+# IntelliJ IDEA project files
+**/.idea/
+
 # CMake stufff
 CMakeCache.txt
 CMakeFiles/
