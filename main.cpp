@@ -301,7 +301,7 @@ int main()
     }
 
     // --- Save as PNG ---
-    if (!cv::imwrite("output_bgr_8uc3.png", img))
+    if (!cv::imwrite("output_bgr_8uc2.png", img))
     {
         std::cerr << "Failed to write output_bgr_8uc3.png\n";
         return 1;
@@ -417,12 +417,18 @@ int main()
             return 1;
         }
 
+        // V42L expects YUYV format, but `img` is in BGR format (interleaved), so apply a conversion.
+        cv::Mat img_yuyv_v4l2(img_height, img_width, CV_8UC2); // note the change from 3 channels to 2 channels
+        cv::cvtColor(img, img_yuyv_v4l2, cv::COLOR_BGR2YUV_YUY2);
+
+        std::cout << "[DEBUG] Sending frame to UVC device using buffer " << buf.index << " | # of bytes " << img_yuyv_v4l2.total() * img_yuyv_v4l2.elemSize() << "\n";
+
         // copy YUYV pixels into buffer
         memcpy(buffers[buf.index].start,
-               img.data,
-               img.total() * img.elemSize());
+               img_yuyv_v4l2.data,
+               img_yuyv_v4l2.total() * img_yuyv_v4l2.elemSize());
 
-        buf.bytesused = img.total() * img.elemSize();
+        buf.bytesused = img_yuyv_v4l2.total() * img_yuyv_v4l2.elemSize();
 
         // queue it back
         if (xioctl(fd, VIDIOC_QBUF, &buf) < 0)
