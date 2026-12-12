@@ -1,7 +1,3 @@
-# Output images
-**/*.raw
-**/*.png
-
 # IntelliJ IDEA project files
 **/.idea/
 

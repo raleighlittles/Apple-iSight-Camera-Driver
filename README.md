@@ -47,7 +47,8 @@ Supported video modes:
  - 67
 ```
 
-![Sample screenshot](./outputs/output_bgr_8uc2.png)
+![Sample screenshot](./outputs/obs-isight-screenshot.png)
+
 
 # Roadmap
 
