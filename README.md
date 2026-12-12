@@ -1,12 +1,31 @@
-![build-badge](https://github.com/raleighlittles/Apple-iSight-Camera-Driver/actions/workflows/main.yml/badge.svg)
 
 # About
 
-Simple camera driver for [Apple iSight](https://en.wikipedia.org/wiki/ISight) Firewire cameras.
+Simple camera driver for [Apple iSight](https://en.wikipedia.org/wiki/ISight) Firewire cameras
 
-# Output
+Uses V4L2 to work as webcam in any application like Zoom, OBS, etc.
 
-Current output
+# Requirements
+
+Requires some kind of PCIe Firewire (IEEE 1394) card
+
+![example PCIE card](https://raleighlittles.github.io/blog/assets/images/firewire-pcie-card.jpg)
+
+# Usage
+
+Connect iSight camera to PC using PCIe card
+
+Use CMake to buid this application, then run it
+
+In OBS, choose "Video Capture Device (V4L2)" then /dev/video10
+
+Configure the video parameters if needed
+
+![obs screenshot](./outputs/obs-isight-screenshot.png)
+
+Voila! You can now use the iSight camera as a regular webcam.
+
+# Camera details
 
 ```
 ------ Camera information ------
@@ -26,24 +45,10 @@ Supported video modes:
  - 65
  - 66
  - 67
-
-
- 1748070205698193 | 2025-05-24 00:03:25: Successfully captured a frame!
-.............
-Frame ID: 0
-Frame size: 640 x 480
-Frame bytes: 460800
-Frame padding bytes: 0
-Frame total bytes: 460800
-video mode: 66
-color coding: 353
-YUV byte order: 800
-libdc1394 warning: juju: Failed to deallocate iso resources
-Done.
 ```
 
-# TODO
+![Sample screenshot](./outputs/output_bgr_8uc2.png)
 
-- [ ] Implement decoding of images
-- [ ] Integration with UVC driver
-- [ ] Valgrind
+# Roadmap
+
+Standalone Firewire to UVC hardware?
