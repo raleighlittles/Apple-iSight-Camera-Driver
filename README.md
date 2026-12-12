@@ -15,6 +15,8 @@ Requires some kind of PCIe Firewire (IEEE 1394) card
 
 Connect iSight camera to PC using PCIe card
 
+Install dependencies and setup webcam using shell scripts
+
 Use CMake to buid this application, then run it
 
 In OBS, choose "Video Capture Device (V4L2)" then /dev/video10
@@ -48,7 +50,6 @@ Supported video modes:
 ```
 
 ![Sample screenshot](./outputs/output_bgr_8uc2.png)
-
 
 # Roadmap
 
